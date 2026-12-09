@@ -1,0 +1,102 @@
+ticker,name,dow
+AAPL,Apple,Y
+AMGN,Amgen,Y
+AMZN,Amazon,Y
+AXP,American Express,Y
+BA,Boeing,Y
+CAT,Caterpillar,Y
+CRM,Salesforce,Y
+CSCO,Cisco,Y
+CVX,Chevron,Y
+DIS,Walt Disney,Y
+GS,Goldman Sachs,Y
+HD,Home Depot,Y
+HON,Honeywell,Y
+IBM,IBM,Y
+JNJ,Johnson & Johnson,Y
+JPM,JPMorgan Chase,Y
+KO,Coca-Cola,Y
+MCD,McDonald's,Y
+MMM,3M,Y
+MRK,Merck,Y
+MSFT,Microsoft,Y
+NKE,Nike,Y
+NVDA,Nvidia,Y
+PG,Procter & Gamble,Y
+SHW,Sherwin-Williams,Y
+TRV,Travelers,Y
+UNH,UnitedHealth,Y
+V,Visa,Y
+VZ,Verizon,Y
+WMT,Walmart,Y
+ABBV,AbbVie,
+PEP,PepsiCo,
+XOM,Exxon Mobil,
+T,AT&T,
+PFE,Pfizer,
+MO,Altria,
+PM,Philip Morris,
+BMY,Bristol-Myers Squibb,
+GILD,Gilead Sciences,
+ABT,Abbott Laboratories,
+MDT,Medtronic,
+LLY,Eli Lilly,
+AVGO,Broadcom,
+TXN,Texas Instruments,
+QCOM,Qualcomm,
+ADI,Analog Devices,
+ADP,Automatic Data Processing,
+ITW,Illinois Tool Works,
+EMR,Emerson Electric,
+GD,General Dynamics,
+LMT,Lockheed Martin,
+RTX,RTX,
+UPS,United Parcel Service,
+TGT,Target,
+LOW,Lowe's,
+SBUX,Starbucks,
+KHC,Kraft Heinz,
+GIS,General Mills,
+KMB,Kimberly-Clark,
+CL,Colgate-Palmolive,
+CLX,Clorox,
+HSY,Hershey,
+MDLZ,Mondelez,
+SYY,Sysco,
+HRL,Hormel Foods,
+MKC,McCormick,
+PPG,PPG Industries,
+ECL,Ecolab,
+LIN,Linde,
+APD,Air Products,
+BLK,BlackRock,
+TROW,T. Rowe Price,
+BEN,Franklin Resources,
+MS,Morgan Stanley,
+BAC,Bank of America,
+WFC,Wells Fargo,
+C,Citigroup,
+USB,U.S. Bancorp,
+PNC,PNC Financial,
+MET,MetLife,
+PRU,Prudential Financial,
+AFL,Aflac,
+CB,Chubb,
+KMI,Kinder Morgan,
+WMB,Williams Companies,
+OKE,ONEOK,
+DUK,Duke Energy,
+SO,Southern Company,
+NEE,NextEra Energy,
+D,Dominion Energy,
+AEP,American Electric Power,
+XEL,Xcel Energy,
+ED,Consolidated Edison,
+O,Realty Income,
+SPG,Simon Property Group,
+PLD,Prologis,
+PSA,Public Storage,
+VICI,VICI Properties,
+COP,ConocoPhillips,
+EOG,EOG Resources,
+VLO,Valero Energy,
