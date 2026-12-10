@@ -44,6 +44,49 @@ def strip_tz(index):
     return idx
 
 
+def regular_last(values):
+    """Last regular payment of a year (ignores an obvious one-off special dividend)."""
+    vals = [float(v) for v in values]
+    if len(vals) >= 3:
+        prev = sorted(vals[:-1])
+        med = prev[len(prev) // 2]
+        if med > 0 and vals[-1] > 1.5 * med:
+            return vals[-2]
+    return vals[-1]
+
+
+def growth_stats(divs, this_year):
+    """
+    divs: pandas Series of per-share dividends (index = ex-dates, values > 0)
+    Returns (freq, streak, cagr5).
+    Method: for each calendar year, annual rate = last regular payment x payments per year.
+    This avoids errors from payment dates drifting across year boundaries.
+    """
+    ly = this_year - 1
+    counts = divs.groupby(divs.index.year).size()
+    recent = counts[(counts.index <= ly) & (counts.index > ly - 5)]
+    if len(recent) == 0:
+        return None, 0, None
+    med = float(recent.median())
+    freq = min([1, 2, 4, 12], key=lambda f: abs(f - med))
+
+    rate = {}
+    for year, grp in divs.groupby(divs.index.year):
+        rate[year] = regular_last(grp.values) * freq
+
+    streak = 0
+    y = ly
+    while (y in rate) and ((y - 1) in rate) and rate[y] > rate[y - 1] * 1.0001:
+        streak += 1
+        y -= 1
+
+    cagr5 = None
+    if (ly in rate) and ((ly - 5) in rate) and rate[ly - 5] > 0:
+        cagr5 = round(((rate[ly] / rate[ly - 5]) ** (1 / 5) - 1) * 100, 2)
+
+    return freq, streak, cagr5
+
+
 def build_row(info):
     t = info["ticker"]
     tk = yf.Ticker(t)
@@ -76,6 +119,7 @@ def build_row(info):
         "last_ex_date": None,
         "last_div": None,
         "payments_ttm": 0,
+        "freq": None,
         "streak": 0,
         "cagr5": None,
         "price_date": price_date,
@@ -98,19 +142,11 @@ def build_row(info):
         row["last_div"] = round(float(divs.iloc[-1]), 4)
         row["payments_ttm"] = int(len(recent))
 
-        # Dividend growth (calendar-year totals, last full year = this year - 1)
-        annual = divs.groupby(divs.index.year).sum()
-        ly = datetime.now().year - 1
-
-        streak = 0
-        y = ly
-        while (y in annual.index) and ((y - 1) in annual.index) and annual[y] > annual[y - 1] * 1.0001:
-            streak += 1
-            y -= 1
+        # Dividend growth (see growth_stats)
+        freq, streak, cagr5 = growth_stats(divs, datetime.now().year)
+        row["freq"] = freq
         row["streak"] = streak
-
-        if (ly in annual.index) and ((ly - 5) in annual.index) and annual[ly - 5] > 0:
-            row["cagr5"] = round(((annual[ly] / annual[ly - 5]) ** (1 / 5) - 1) * 100, 2)
+        row["cagr5"] = cagr5
 
     return row
 
