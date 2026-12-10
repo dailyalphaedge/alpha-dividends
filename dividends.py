@@ -55,10 +55,31 @@ def regular_last(values):
     return vals[-1]
 
 
+def repair_rates(rate):
+    """
+    Fix one-year data glitches in Yahoo history: a single year whose rate dips (or spikes)
+    and then returns to the old level. A real dividend cut does not bounce back, so it is kept.
+    Returns the list of repaired years.
+    """
+    fixed = []
+    for y in sorted(rate):
+        if ((y - 1) in rate) and ((y + 1) in rate):
+            a = rate[y - 1]
+            b = rate[y]
+            c = rate[y + 1]
+            if a > 0:
+                dip = (b < 0.6 * a) and (c >= 0.9 * a)
+                spike = (b > 1.6 * a) and (c < 1.2 * a)
+                if dip or spike:
+                    rate[y] = (a + c) / 2
+                    fixed.append(y)
+    return fixed
+
+
 def growth_stats(divs, this_year):
     """
     divs: pandas Series of per-share dividends (index = ex-dates, values > 0)
-    Returns (freq, streak, cagr5, capped, first_year, brk).
+    Returns (freq, streak, cagr5, capped, first_year, brk, fixed).
     brk = [[year, rate], ...] for the years around the year the streak stopped (diagnostics), or None.
     capped = True when the streak reached the start of Yahoo's history (true streak may be longer).
     Method: for each calendar year, annual rate = last regular payment x payments per year.
@@ -68,13 +89,15 @@ def growth_stats(divs, this_year):
     counts = divs.groupby(divs.index.year).size()
     recent = counts[(counts.index <= ly) & (counts.index > ly - 5)]
     if len(recent) == 0:
-        return None, 0, None, False, None, None
+        return None, 0, None, False, None, None, []
     med = float(recent.median())
     freq = min([1, 2, 4, 12], key=lambda f: abs(f - med))
 
     rate = {}
     for year, grp in divs.groupby(divs.index.year):
         rate[year] = regular_last(grp.values) * freq
+
+    fixed = repair_rates(rate)
 
     streak = 0
     y = ly
@@ -93,7 +116,7 @@ def growth_stats(divs, this_year):
     if (ly in rate) and ((ly - 5) in rate) and rate[ly - 5] > 0:
         cagr5 = round(((rate[ly] / rate[ly - 5]) ** (1 / 5) - 1) * 100, 2)
 
-    return freq, streak, cagr5, capped, first_year, brk
+    return freq, streak, cagr5, capped, first_year, brk, fixed
 
 
 def build_row(info):
@@ -134,6 +157,7 @@ def build_row(info):
         "streak_capped": False,
         "div_since": None,
         "streak_break": None,
+        "data_fix": [],
         "price_date": price_date,
     }
 
@@ -155,13 +179,14 @@ def build_row(info):
         row["payments_ttm"] = int(len(recent))
 
         # Dividend growth (see growth_stats)
-        freq, streak, cagr5, capped, first_year, brk = growth_stats(divs, datetime.now().year)
+        freq, streak, cagr5, capped, first_year, brk, fixed = growth_stats(divs, datetime.now().year)
         row["freq"] = freq
         row["streak"] = streak
         row["cagr5"] = cagr5
         row["streak_capped"] = capped
         row["div_since"] = first_year
         row["streak_break"] = brk
+        row["data_fix"] = fixed
 
     return row
 
