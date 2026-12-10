@@ -58,7 +58,8 @@ def regular_last(values):
 def growth_stats(divs, this_year):
     """
     divs: pandas Series of per-share dividends (index = ex-dates, values > 0)
-    Returns (freq, streak, cagr5, capped, first_year).
+    Returns (freq, streak, cagr5, capped, first_year, brk).
+    brk = [[year, rate], ...] for the years around the year the streak stopped (diagnostics), or None.
     capped = True when the streak reached the start of Yahoo's history (true streak may be longer).
     Method: for each calendar year, annual rate = last regular payment x payments per year.
     This avoids errors from payment dates drifting across year boundaries.
@@ -67,7 +68,7 @@ def growth_stats(divs, this_year):
     counts = divs.groupby(divs.index.year).size()
     recent = counts[(counts.index <= ly) & (counts.index > ly - 5)]
     if len(recent) == 0:
-        return None, 0, None, False, None
+        return None, 0, None, False, None, None
     med = float(recent.median())
     freq = min([1, 2, 4, 12], key=lambda f: abs(f - med))
 
@@ -81,6 +82,10 @@ def growth_stats(divs, this_year):
         streak += 1
         y -= 1
 
+    brk = None
+    if (y in rate) and ((y - 1) in rate):
+        brk = [[yy, round(rate[yy], 4)] for yy in range(y - 2, y + 2) if yy in rate]
+
     capped = (y in rate) and ((y - 1) not in rate) and streak > 0
     first_year = min(rate) if len(rate) > 0 else None
 
@@ -88,7 +93,7 @@ def growth_stats(divs, this_year):
     if (ly in rate) and ((ly - 5) in rate) and rate[ly - 5] > 0:
         cagr5 = round(((rate[ly] / rate[ly - 5]) ** (1 / 5) - 1) * 100, 2)
 
-    return freq, streak, cagr5, capped, first_year
+    return freq, streak, cagr5, capped, first_year, brk
 
 
 def build_row(info):
@@ -128,6 +133,7 @@ def build_row(info):
         "cagr5": None,
         "streak_capped": False,
         "div_since": None,
+        "streak_break": None,
         "price_date": price_date,
     }
 
@@ -149,12 +155,13 @@ def build_row(info):
         row["payments_ttm"] = int(len(recent))
 
         # Dividend growth (see growth_stats)
-        freq, streak, cagr5, capped, first_year = growth_stats(divs, datetime.now().year)
+        freq, streak, cagr5, capped, first_year, brk = growth_stats(divs, datetime.now().year)
         row["freq"] = freq
         row["streak"] = streak
         row["cagr5"] = cagr5
         row["streak_capped"] = capped
         row["div_since"] = first_year
+        row["streak_break"] = brk
 
     return row
 
