@@ -12,7 +12,7 @@ import json
 import os
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pandas as pd
 import yfinance as yf
@@ -119,6 +119,39 @@ def growth_stats(divs, this_year):
     return freq, streak, cagr5, capped, first_year, brk, fixed
 
 
+def find_next_ex(tk, last_ex, freq):
+    """
+    Next ex-dividend date.
+    1) Yahoo calendar date, if it is in the future  -> status "yahoo"
+    2) Otherwise last ex-date + typical interval     -> status "estimate"
+    Returns (date_string or None, status or None). Never raises.
+    """
+    today = datetime.now().date()
+    last_d = last_ex.date()
+
+    try:
+        cal = tk.calendar
+        d = cal.get("Ex-Dividend Date") if isinstance(cal, dict) else None
+        if d is not None:
+            if hasattr(d, "date"):
+                d = d.date()
+            if isinstance(d, date) and d >= today and d > last_d:
+                return d.strftime("%Y-%m-%d"), "yahoo"
+    except Exception:
+        pass
+
+    if freq:
+        step = timedelta(days=round(365 / freq))
+        d = last_d + step
+        n = 0
+        while d < today and n < 60:
+            d += step
+            n += 1
+        return d.strftime("%Y-%m-%d"), "estimate"
+
+    return None, None
+
+
 def build_row(info):
     t = info["ticker"]
     tk = yf.Ticker(t)
@@ -149,6 +182,8 @@ def build_row(info):
         "div_ttm": 0.0,
         "yield_pct": 0.0,
         "last_ex_date": None,
+        "next_ex_date": None,
+        "next_ex_status": None,
         "last_div": None,
         "payments_ttm": 0,
         "freq": None,
@@ -188,6 +223,9 @@ def build_row(info):
         row["streak_break"] = brk
         row["data_fix"] = fixed
 
+        # Next ex-dividend date (Yahoo if available, otherwise estimated)
+        row["next_ex_date"], row["next_ex_status"] = find_next_ex(tk, divs.index[-1], freq)
+
     return row
 
 
@@ -213,6 +251,8 @@ def main():
         time.sleep(0.4)
 
     print(f"OK: {len(ok)}  Failed: {len(failed)} {failed}")
+    print("next_ex: yahoo =", sum(1 for r in ok if r["next_ex_status"] == "yahoo"),
+          " estimate =", sum(1 for r in ok if r["next_ex_status"] == "estimate"))
 
     if len(failed) > len(tickers) * MAX_FAIL_RATIO:
         print("Too many failures. Keeping the previous dividends.json.")
