@@ -31,6 +31,7 @@ SAFE_MIN = 1.5                     # average score >= this -> Safe
 WATCH_MIN = 0.5                    # average score >= this -> Watch, else Risk
 
 FINANCIAL_OVERRIDE = {"AXP", "GS", "MS"}   # financials the industry name does not catch
+UNRATED = {"BX", "KKR", "APO", "ARES"}     # alternative asset managers: dividend = distributable earnings, ratios do not apply
 
 # Which metrics count for each kind of company
 USED = {
@@ -39,6 +40,7 @@ USED = {
     "midstream": ["cover", "debt"],
     "utility": ["payout", "debt"],
     "financial": ["payout"],
+    "unrated": [],
 }
 
 
@@ -94,6 +96,8 @@ def grade_high(v, rule):
 
 
 def classify(t, info):
+    if t in UNRATED:
+        return "unrated"
     if t in FINANCIAL_OVERRIDE:
         return "financial"
     industry = info.get("industry") or ""
@@ -169,6 +173,9 @@ def build_row(item):
         "cover": grade_high(cover, COVER_RULE),
         "debt": grade_low(nd_ebitda, lev_rule),
     }
+    if payout_note and sig["payout"] is None:
+        sig["payout"] = "risk"
+    # Earnings cover the dividend well -> weak FCF may just reflect heavy investment
     if kind == "normal" and sig["payout"] == "good" and sig["cover"] == "risk":
         sig["cover"] = "caution"
 
@@ -183,6 +190,8 @@ def build_row(item):
         # Dividend covered by neither earnings nor cash -> always Risk
         if kind == "normal" and sig["payout"] == "risk" and sig["cover"] == "risk":
             overall = "Risk"
+    if kind == "unrated":
+        overall = "Unrated"
     if not div_rate:
         overall = "No dividend"
 
@@ -242,7 +251,7 @@ def main():
         print("Too many failures. Keeping the previous safety.json.")
         sys.exit(1)
 
-    order = {"Risk": 0, "Watch": 1, "Safe": 2, "N/A": 3, "No dividend": 4}
+    order = {"Risk": 0, "Watch": 1, "Safe": 2, "Unrated": 3, "N/A": 4, "No dividend": 5}
     ok.sort(key=lambda r: (order[r["overall"]], r["ticker"]))
 
     out = {
